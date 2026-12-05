@@ -13,19 +13,23 @@ import net.minecraftforge.network.SimpleChannel;
 public final class ZoneMapNetwork {
     private record OpenMap(long seed) {}
     private record Teleport(int x, int z) {}
-    private record Calendar(long offset) {}
+    private record Calendar(long offset, long overworldTime) {}
     private record ChangeTime(int phase) {}
     private record ChangeSeason(int season) {}
     private static final SimpleChannel CHANNEL = ChannelBuilder.named("picklecraft:zone_map")
-        .networkProtocolVersion(3).simpleChannel();
+        .networkProtocolVersion(4).simpleChannel();
 
     private ZoneMapNetwork() {}
 
     public static void register() {
         CHANNEL.messageBuilder(Calendar.class, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder((message, buffer) -> buffer.writeLong(message.offset()))
-            .decoder(buffer -> new Calendar(buffer.readLong()))
-            .consumerMainThread((message, context) -> io.github.gabooz.picklecraft.client.SeasonClient.receive(message.offset())).add();
+            .encoder((message, buffer) -> {
+                buffer.writeLong(message.offset());
+                buffer.writeLong(message.overworldTime());
+            })
+            .decoder(buffer -> new Calendar(buffer.readLong(), buffer.readLong()))
+            .consumerMainThread((message, context) ->
+                io.github.gabooz.picklecraft.client.SeasonClient.receive(message.offset(), message.overworldTime())).add();
         CHANNEL.messageBuilder(ChangeTime.class, NetworkDirection.PLAY_TO_SERVER)
             .encoder((message, buffer) -> buffer.writeInt(message.phase()))
             .decoder(buffer -> new ChangeTime(buffer.readInt()))
@@ -50,7 +54,8 @@ public final class ZoneMapNetwork {
     }
 
     public static void calendar(ServerPlayer player, long offset) {
-        CHANNEL.send(new Calendar(offset), PacketDistributor.PLAYER.with(player));
+        long time = player.level().getServer().overworld().getDefaultClockTime();
+        CHANNEL.send(new Calendar(offset, time), PacketDistributor.PLAYER.with(player));
     }
     public static void requestTime(int phase) { CHANNEL.send(new ChangeTime(phase), PacketDistributor.SERVER.noArg()); }
     public static void requestSeason(int season) { CHANNEL.send(new ChangeSeason(season), PacketDistributor.SERVER.noArg()); }

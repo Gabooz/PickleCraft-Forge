@@ -8,12 +8,14 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 public final class SeasonClient {
     private static ClientPacketListener connection;
     private static volatile long offset;
+    private static long overworldTime;
     private static Seasons.Season last;
     private SeasonClient() {}
-    public static void receive(long days) {
+    public static void receive(long days, long time) {
         var game = Minecraft.getInstance();
         connection = game.getConnection();
         offset = days;
+        overworldTime = time;
         var current = date().season();
         if (current != last && game.level != null && game.player != null) {
             last = current;
@@ -25,8 +27,11 @@ public final class SeasonClient {
     }
     public static Seasons.Date date() {
         var game = Minecraft.getInstance();
-        return Seasons.at(game.level == null ? 0 : game.level.getDefaultClockTime(),
-            connection == game.getConnection() ? offset : 0);
+        if (game.level == null) return Seasons.at(0, 0);
+        boolean synced = connection != null && connection == game.getConnection();
+        long time = synced && !game.level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+            ? overworldTime : game.level.getDefaultClockTime();
+        return Seasons.at(time, synced ? offset : 0);
     }
     public static int tint(int original) {
         var game = Minecraft.getInstance();

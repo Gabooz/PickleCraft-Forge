@@ -66,6 +66,10 @@ public final class OpenBarrelRenderer implements BlockEntityRenderer<OpenBarrel,
         return false;
     }
 
+    private static float fit(float size, double extent) {
+        return extent > 0 ? (float) (size / extent) : size;
+    }
+
     @Override
     public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
         // The same barrel and layer always get the same pose, even as the pile grows.
@@ -75,22 +79,32 @@ public final class OpenBarrelRenderer implements BlockEntityRenderer<OpenBarrel,
             for (int i = 0; i < run.count(); i++, layer++) {
                 poses.pushPose();
                 float angle = layout.nextFloat() * 360;
-                float scale = 0.32F + layout.nextFloat() * 0.12F;
+                float desiredScale = 2 * (0.32F + layout.nextFloat() * 0.12F);
+                var bounds = run.model().getModelBoundingBox();
+                var center = bounds.getCenter();
+                double width = bounds.getXsize();
+                double height = bounds.getYsize();
+                double depth = bounds.getZsize();
                 double radians = Math.toRadians(angle);
-                double halfFootprint = scale * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
-                double travel = 7.0 / 16 - halfFootprint;
-                double x = (layout.nextFloat() * 2 - 1) * travel;
-                double z = (layout.nextFloat() * 2 - 1) * travel;
+                double cos = Math.abs(Math.cos(radians));
+                double sin = Math.abs(Math.sin(radians));
+                double footprintX = width * cos + height * sin;
+                double footprintZ = width * sin + height * cos;
+                double interior = 0.875;
+                float scale = (float) Math.min(desiredScale, interior / Math.max(footprintX, footprintZ));
+                double x = (layout.nextFloat() - 0.5) * Math.max(0, interior - footprintX * scale);
+                double z = (layout.nextFloat() - 0.5) * Math.max(0, interior - footprintZ * scale);
                 double y = FLOOR + (layer + 0.5) * LAYER_HEIGHT;
                 if (run.fullCube()) {
                     poses.translate(0.5, y, 0.5);
-                    poses.scale(0.875F, (float) LAYER_HEIGHT, 0.875F);
+                    poses.scale(fit(0.875F, width), fit((float) LAYER_HEIGHT, height), fit(0.875F, depth));
                 } else {
                     poses.translate(0.5 + x, y, 0.5 + z);
                     poses.rotateDegrees(Axis.YP, angle);
                     poses.rotateDegrees(Axis.XP, -90);
-                    poses.scale(scale, scale, (float) (LAYER_HEIGHT * 0.9));
+                    poses.scale(scale, scale, fit((float) (LAYER_HEIGHT * 0.9), depth));
                 }
+                poses.translate(-center.x, -center.y, -center.z);
                 run.model().submit(poses, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
                 poses.popPose();
             }

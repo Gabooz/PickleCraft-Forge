@@ -29,6 +29,7 @@ public final class Playtest {
     private boolean awaitingMap;
     private int mapTicks;
     private boolean screenshotRequested;
+    private int instrumentScreenshotTicks;
     private boolean awaitingTeleport;
     private int teleportTicks;
     private int artReviewTicks;
@@ -68,7 +69,21 @@ public final class Playtest {
             var tab = io.github.gabooz.picklecraft.ground.GroundContent.TAB.get();
             tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 game.level.enabledFeatures(), true, game.level.registryAccess()));
-            require(tab.getDisplayItems().size() == 71, "PickleCraft creative tab contains all seventy-one entries");
+            require(tab.getDisplayItems().size() == 73, "PickleCraft creative tab contains all seventy-three entries");
+            require(tab.contains(io.github.gabooz.picklecraft.ground.GroundContent.CALENDAR.get().getDefaultInstance()),
+                "Season Calendar appears in the PickleCraft creative tab");
+            require(tab.contains(net.minecraft.world.item.Items.PUMPKIN_SEEDS.getDefaultInstance()),
+                "Pumpkin seeds from the general trader appear in the PickleCraft creative tab");
+            require(tab.contains(io.github.gabooz.picklecraft.cattle.CattleContent.COW_EGG.get().getDefaultInstance())
+                    && tab.contains(io.github.gabooz.picklecraft.cattle.CattleContent.BULL_EGG.get().getDefaultInstance()),
+                "Existing cow and bull spawn eggs remain available");
+            var instrumentSlots = io.github.gabooz.picklecraft.instrument.Instruments.of(game.player);
+            for (int i = 0; i < instrumentSlots.getContainerSize(); i++) {
+                var slot = game.player.inventoryMenu.getSlot(
+                    io.github.gabooz.picklecraft.instrument.Instruments.FIRST_SLOT + i);
+                require(slot.container == instrumentSlots && slot.getMaxStackSize() == 1,
+                    "Each HUD position has a synchronized single-item inventory slot");
+            }
             require(tab.contains(io.github.gabooz.picklecraft.ground.GroundContent.SAILBOAT.get().getDefaultInstance()),
                 "Oak sailboat appears in the PickleCraft creative tab");
             require(tab.contains(io.github.gabooz.picklecraft.ground.GroundContent.TRAIN_ITEM.get().getDefaultInstance())
@@ -119,13 +134,13 @@ public final class Playtest {
                 require(clear.renderDistanceEnd > 7, "Cleared zone restores ordinary visibility");
             }
             int springColor = net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(game.level, game.player.blockPosition());
-            io.github.gabooz.picklecraft.client.SeasonClient.receive(20);
+            io.github.gabooz.picklecraft.client.SeasonClient.receive(20, game.level.getDefaultClockTime());
             int autumnColor = net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(game.level, game.player.blockPosition());
             require((springColor >>> 24) == (autumnColor >>> 24)
                     && (io.github.gabooz.picklecraft.client.SeasonClient.tint(0xff123456) >>> 24) == 255,
                 "Season tint preserves foliage opacity");
             require(springColor != autumnColor, "Season calendar changes the actual foliage renderer tint");
-            io.github.gabooz.picklecraft.client.SeasonClient.receive(0);
+            io.github.gabooz.picklecraft.client.SeasonClient.receive(0, game.level.getDefaultClockTime());
             game.gui.setScreen(new InventoryScreen(game.player));
             require(game.gui.screen() instanceof SurvivalInventoryScreen, "Survival inventory screen");
             require(DefaultPlayerSkin.get(game.player.getUUID()).body().id().getPath().equals("entity/player/wide/steve"),
@@ -135,10 +150,17 @@ public final class Playtest {
                     verifyServer(game.getSingleplayerServer().overworld(), game.getSingleplayerServer().getPlayerList().getPlayers().getFirst());
                     verifyTerrainHeights(game.getSingleplayerServer().overworld());
                     var player = game.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+                    verifySeasonalTraders(player.level(), player);
                     var map = io.github.gabooz.picklecraft.ground.GroundContent.ZONE_MAP.get();
                     require(map.use(player.level(), player, net.minecraft.world.InteractionHand.MAIN_HAND)
                         == net.minecraft.world.InteractionResult.FAIL, "Survival players cannot open the creative map");
                     player.setGameMode(GameType.CREATIVE);
+                    var instruments = io.github.gabooz.picklecraft.instrument.Instruments.of(player);
+                    var calendar = io.github.gabooz.picklecraft.ground.GroundContent.CALENDAR.get();
+                    for (int i = 0; i < instruments.getContainerSize(); i++) {
+                        instruments.setItem(i, calendar.getDefaultInstance());
+                    }
+                    player.inventoryMenu.broadcastChanges();
                     player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, map.getDefaultInstance());
                     require(map.use(player.level(), player, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(),
                         "Right-click opens the map for a creative player");
@@ -166,6 +188,7 @@ public final class Playtest {
                 require(map.keyPressed(new net.minecraft.client.input.KeyEvent(
                     com.mojang.blaze3d.platform.InputConstants.KEY_R, 0, 0)), "Map centers on the live player");
                 screenshotRequested = true;
+                game.gui.toastManager().clear();
                 net.minecraft.client.Screenshot.grab(game.gameDirectory, "zone-map.png", game.gameRenderer.mainRenderTarget(), 1,
                     message -> game.execute(() -> {
                         beforeTeleportX = game.player.getX();
@@ -184,6 +207,11 @@ public final class Playtest {
             if (Math.abs(game.player.getX() - beforeTeleportX) > 500) {
                 require(!(game.gui.screen() instanceof io.github.gabooz.picklecraft.client.ZoneMapScreen),
                     "Map closes after teleporting");
+                var instruments = io.github.gabooz.picklecraft.instrument.Instruments.of(game.player);
+                for (int i = 0; i < instruments.getContainerSize(); i++) {
+                    require(instruments.getItem(i).is(io.github.gabooz.picklecraft.ground.GroundContent.CALENDAR.get()),
+                        "Calendar syncs to the client in each instrument slot");
+                }
                 com.mojang.logging.LogUtils.getLogger().info("PICKLECRAFT PLAYTEST PASSED");
                 awaitingTeleport = false;
                 if (System.getenv("PICKLECRAFT_TEST_FOCUS") != null) {
@@ -191,9 +219,16 @@ public final class Playtest {
                     game.gui.toastManager().clear();
                     game.gui.setScreen(new ItemArtReview());
                 } else {
-                    game.stop();
+                    game.options.pauseOnLostFocus = false;
+                    game.gui.setScreen(null);
+                    game.gui.toastManager().clear();
+                    instrumentScreenshotTicks = 12;
                 }
             } else if (++teleportTicks > 400) throw new AssertionError("Map teleport packet did not move the player");
+        }
+        if (instrumentScreenshotTicks > 0 && --instrumentScreenshotTicks == 0) {
+            net.minecraft.client.Screenshot.grab(game.gameDirectory, "instruments.png",
+                game.gameRenderer.mainRenderTarget(), 1, message -> game.execute(game::stop));
         }
         if (game.gui.screen() instanceof ItemArtReview && ++artReviewTicks == 12) {
             net.minecraft.client.Screenshot.grab(game.gameDirectory, "item-art.png", game.gameRenderer.mainRenderTarget(), 1,
@@ -227,7 +262,7 @@ public final class Playtest {
 
     private static void verifyServer(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
         verifyHexWorld(level);
-        if (!"item-art".equals(System.getenv("PICKLECRAFT_TEST_FOCUS"))) verifyZoneMines(level);
+        if (System.getenv("PICKLECRAFT_TEST_FOCUS") == null) verifyZoneMines(level);
         verifyZombieRosters(level, player);
         verifyCattle(level, player);
         require(!io.github.gabooz.picklecraft.map.ZoneMapNetwork.teleport(player, 0, 0),
@@ -266,6 +301,78 @@ public final class Playtest {
         require(!biome.shouldSnow(level, new BlockPos(pos.getX(), 250, pos.getZ())), "No snow at high altitude");
     }
 
+    private static void verifySeasonalTraders(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.server.level.ServerPlayer player) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var pickaxe = net.minecraft.world.item.Items.IRON_PICKAXE;
+        var pumpkin = net.minecraft.world.item.Items.PUMPKIN;
+        var position = player.blockPosition().relative(net.minecraft.core.Direction.NORTH, 2);
+        level.setBlockAndUpdate(position.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(position, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(position.above(), Blocks.AIR.defaultBlockState());
+        var area = new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(12);
+        var commands = level.getServer().getCommands();
+        var gameClock = level.dimensionType().defaultClock().orElseThrow();
+        long start = level.getDefaultClockTime();
+        try {
+            var tick = io.github.gabooz.picklecraft.trade.SeasonalTraders.class.getDeclaredMethod("update",
+                net.minecraft.server.level.ServerPlayer.class, net.minecraft.server.level.ServerLevel.class);
+            tick.setAccessible(true);
+            player.getPersistentData().remove("picklecraft_trader_progress");
+            tick.invoke(null, player, level);
+            require(findTrader(level, area, "General Trader") != null, "A default trader visits without a selection");
+            require(findTrader(level, area, "Mining Trader") == null, "A new player has not unlocked mining");
+            for (int i = 0; i < 6; i++) player.getInventory().setItem(i + 9, pickaxe.getDefaultInstance());
+            tick.invoke(null, player, level);
+            require(findTrader(level, area, "Mining Trader") == null, "Six pickaxes do not unlock the Mining Trader");
+            player.getInventory().setItem(15, pickaxe.getDefaultInstance());
+            tick.invoke(null, player, level);
+            require(findTrader(level, area, "Mining Trader") != null, "The seventh pickaxe summons the Mining Trader");
+            for (int i = 9; i <= 15; i++) player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+
+            player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(pumpkin, 64));
+            tick.invoke(null, player, level);
+            require(findTrader(level, area, "Farming Trader") == null, "A purchased stack alone does not unlock farming");
+            for (int i = 0; i < 64; i++) {
+                net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.post(
+                    new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, position,
+                        Blocks.PUMPKIN.defaultBlockState(), player, net.minecraftforge.common.util.Result.DEFAULT));
+            }
+            tick.invoke(null, player, level);
+            var farmer = findTrader(level, area, "Farming Trader");
+            require(farmer != null, "A fresh harvest and full stack summon the Farming Trader");
+            player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 16));
+            require(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific.BUS.post(
+                new net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(
+                    player, hand, farmer, net.minecraft.world.phys.Vec3.ZERO)), "Trading is handled by the in-world interaction");
+            require(player.getMainHandItem().is(io.github.gabooz.picklecraft.ground.GroundContent.CALENDAR.get()),
+                "The Farming Trader exchanges sixteen wheat for the calendar");
+
+            commands.performPrefixedCommand(player.createCommandSourceStack(), "picklecraft-trader farming");
+            level.clockManager().setTotalTicks(gameClock, start + 24000);
+            net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent.BUS.post(
+                new net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent(farmer));
+            require(farmer.isRemoved(), "The visitor leaves after one complete game day");
+            level.clockManager().setTotalTicks(gameClock, start + 240000);
+            tick.invoke(null, player, level);
+            require(findTrader(level, area, "Farming Trader") != null, "The selected trader returns the next season");
+            com.mojang.logging.LogUtils.getLogger().info("PICKLECRAFT TRADER CHECKS PASSED");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot run trader updates in playtest", error);
+        } finally {
+            level.clockManager().setTotalTicks(gameClock, start);
+        }
+    }
+
+    private static net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader findTrader(
+            net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.AABB area, String name) {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader.class, area,
+            trader -> ("entity.picklecraft.visiting_trader." + name.substring(0, name.indexOf(' '))
+                .toLowerCase(java.util.Locale.ROOT)).equals(
+                    trader.getCustomName() != null && trader.getCustomName().getContents()
+                        instanceof net.minecraft.network.chat.contents.TranslatableContents translated
+                        ? translated.getKey() : "")).stream().findFirst().orElse(null);
+    }
     private static void verifyHexWorld(net.minecraft.server.level.ServerLevel level) {
         var source = level.getChunkSource().getGenerator().getBiomeSource();
         require(source instanceof io.github.gabooz.picklecraft.world.HexBiomeSource, "PickleCraft world preset uses hex regions");

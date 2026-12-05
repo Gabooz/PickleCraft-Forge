@@ -1,6 +1,10 @@
 package io.github.gabooz.picklecraft.mixin;
 
+import io.github.gabooz.picklecraft.instrument.Instruments;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -29,6 +33,14 @@ abstract class InventoryMenuMixin extends AbstractCraftingMenu {
     private void picklecraft$disableGrid(InventoryMenu menu, int x, int y) {
         for (int index = InventoryMenu.CRAFT_SLOT_START; index < InventoryMenu.CRAFT_SLOT_END; index++) {
             addSlot(new DisabledSlot());
+        }
+    }
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void picklecraft$addInstruments(Inventory inventory, boolean active, Player owner, CallbackInfo ci) {
+        for (int i = 0; i < Instruments.COUNT; i++) {
+            addSlot(new Slot(Instruments.of(owner), i,
+                Instruments.x(i), Instruments.y(i)));
         }
     }
 

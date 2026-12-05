@@ -42,7 +42,7 @@ public final class ZoneMapScreen extends Screen {
         addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Workshop tips"), button -> {})
             .bounds(width - helpWidth - 12, height - 34, helpWidth, 14)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                "Sneak-stack four logs for a campfire. Stack two sticks and right-click for a fire starter. Hammer flint and an iron ingot on an anvil for flint and steel. Food cooks in five minutes. Torches last 40 game days and can be relit when dry. Combine an oak boat, white wool, and a stick on a carpenter's table for a sailboat."))).build());
+                "Sneak-stack four logs for a campfire. Stack two sticks and right-click for a fire starter. Hammer flint and an iron ingot on an anvil for flint and steel. Food cooks in five minutes. Torches last 40 game days and can be relit when dry. Combine an oak boat, white wool, and a stick on a carpenter's table for a sailboat. Open barrels display enlarged contents."))).build());
         addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Railway tips"), button -> {})
             .bounds(width - 2 * helpWidth - 16, height - 34, helpWidth, 14)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
@@ -60,7 +60,7 @@ public final class ZoneMapScreen extends Screen {
                 button -> io.github.gabooz.picklecraft.map.ZoneMapNetwork.requestSeason(index))
                 .bounds(12 + i * buttonWidth, height - 61, buttonWidth - 2, 17)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    "Wheat takes 15 days. Plant in spring; harvest in summer. It dies from Autumn 6 through winter."))).build());
+                    "Wheat takes 15 days. Plant in spring; harvest in summer. It dies from Autumn 6 through winter. Equip a Season Calendar in an instrument slot. Right-click a Farming Trader with 16 wheat for a calendar. Traders visit nearby once per season. T marks a nearby visitor. Use /picklecraft-trader to choose an unlocked visitor. Harvest and hold 64 pumpkins to attract the Farming Trader. Carry seven pickaxes to attract the Mining Trader."))).build());
         }
     }
 
@@ -110,6 +110,17 @@ public final class ZoneMapScreen extends Screen {
         }
         grid(graphics);
         player(graphics);
+        for (var entity : minecraft.level.entitiesForRendering()) {
+            if (!(entity instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader)
+                    || entity.getCustomName() == null
+                    || !(entity.getCustomName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name)
+                    || !name.getKey().startsWith("entity.picklecraft.visiting_trader.")) continue;
+            int x = (int) Math.round(screenX(entity.getX()));
+            int y = (int) Math.round(screenY(entity.getZ()));
+            if (!inside(x, y)) continue;
+            graphics.fill(x - 1, y - 1, x + 2, y + 2, 0xffffa84f);
+            graphics.centeredText(font, "T", x, y - 11, 0xffffdb80);
+        }
         graphics.disableScissor();
         graphics.outline(left() - 1, top() - 1, right() - left() + 2, bottom() - top() + 2, 0xff697467);
         super.extractRenderState(graphics, mouseX, mouseY, delta);

@@ -1,5 +1,6 @@
 package io.github.gabooz.picklecraft.client;
 
+import io.github.gabooz.picklecraft.instrument.Instruments;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
@@ -31,6 +32,14 @@ public final class SurvivalInventoryScreen extends AbstractContainerScreen<Inven
     }
 
     @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+        if (Instruments.contains(mouseX - left, mouseY - top)) {
+            return false;
+        }
+        return super.hasClickedOutside(mouseX, mouseY, left, top);
+    }
+
+    @Override
     public boolean showsActiveEffects() {
         return effects.canSeeEffects();
     }
@@ -40,6 +49,7 @@ public final class SurvivalInventoryScreen extends AbstractContainerScreen<Inven
         super.extractBackground(graphics, mouseX, mouseY, delta);
         graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, leftPos, topPos,
             0, 0, imageWidth, imageHeight, 256, 256);
+        InstrumentSlotPanel.draw(graphics, leftPos, topPos);
         // Fill the old grid and arrow with the panel color from the same texture.
         graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, leftPos + 96, topPos + 16,
             96, 15, 77, 40, 1, 1, 256, 256);

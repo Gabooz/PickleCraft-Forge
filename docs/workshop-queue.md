@@ -86,3 +86,34 @@ Status: In progress. The milestone passed the Forge build and integrated playtes
 > So if it's a fast and easy way, then I can't make the construction of the tracks and train too cumbersome.
 
 > I think I should make the train and tracks 3 blocks wide instead of 5. The coal use still makes sense, in my head, long distance travel should be a big consideration in this mod. But I have to ensure that using the train has advantages over other forms of transport, because the train is still expensive, takes preparation and thought, costs something to use, and is set to wherever the tracks go. So that must be a large consideration.
+
+
+## Instrument HUD, Season Calendar, and open barrels
+
+Status: Completed. The integrated playtest verified the creative tab, existing spawn eggs, the Creative Zone Map, and calendar sync in all six single-item slots. The save contains all six equipped calendars, and a gameplay capture shows all four full dials and both compact dials. The calendar item uses the vanilla clock model and texture. Open-barrel rendering doubles the requested item scale up to the available interior bounds.
+
+> Add six hud spot capabilities, on for each corner of the screen, each a square, and then add two on the bottom and left of the top right spot that are smaller. Then add six inventory slots to the right of the inventory gui, and make them only able to hold one item each. When and item is put in a slot, that represents a hud spot being used for that item.
+
+> Actually wait, make them instrument slots, so they appear in the hud slots, but they aren't necessarily just for information.
+
+> For the open barrel make every rendered item 2x bigger while still keeping the bounds of the rendered item solidly inside of the barrel.
+
+> Add a calander item to the game. It can be put in an instrument slot, and when this is done the spot it's in in the hud now shows the season and how far into the season the world is in. It doesn't have any text or numbers, it's a circle showing a graphic of the season and on the side a circle that looks like its attached to the main circle as a pivot. The circle is open, so that it highlights rather than obscures, and it has three options, one on top of the other in a curved line which is along the main circle. The three options indicate the progression of the season. For spring it's a red flower leaning left, then a yellow flower upright, then a blue flower leaning right. For summer, it's the sun on the left, then the sun in the sky, then the sun on the right. For fall it's an orange tree, then an orange tree with leaves falling, then a tree with no leaves. For winter... um... It's a snowman starting on the left then in the center then the right and in each one he's in a different pose, so on the left, his arms are outstretched with one arm raised up towards the center and the other lowered. The next his arms are just normal, then the last one is the first just flipped. The calander hud element should look like it's made of gold or something like that, and it should look really cool and fun. Also there should be a variant made for the smaller hud spots, just make it the same but without the indicator of how far into the season you are. So just a circle. Also obviously ensure that every hud spot has a flipped and corrected orientation for the element. And ensure that this is the way it is for all future hud elements. Every hud element in the future has variations for every spot and every variation is payed equal attention. And the smaller spots are smaller and have only essential information.
+
+## Seasonal traders and trade reputation
+
+Status: In progress. The visit and unlock milestone passed the Forge build and integrated playtest. Three named visitors use the vanilla wandering trader. The general visitor offers pumpkin seeds for wheat, and the farming visitor exchanges 16 wheat for a Season Calendar. The player can choose their next seasonal visitor in chat or with /picklecraft-trader. Verified default and chosen visits, both unlock thresholds, the calendar exchange, one-day expiration, and calendar and seed entries in the PickleCraft tab. The Creative Zone Map marks nearby visitors with T. The mining persona, menu art, music, mining achievement, and news page remain pending.
+
+> Every season a trader visits for a day. But the player has to choose beforehand which trader comes. There's a default trader that comes if you don't choose, but there are specialized traders that come if you do the right thing. So the one from whom you can unlock the calendar from is the Farmer trader.
+
+> there are certain actions that build up points towards certain traders. Once you cross the threshhold the trader actually visits you at that moment. Then afterwards that trader is unlocked. And the visit is announced in green text, so like: "The Farming Trader has arrived" and then an option to have the farm trader visit next time appear
+
+> make it funny too so like the player has to do a ridiculously farmerlike thing first and that's ideally when the trader appears. So the players holding a stack of pumpkins in their hand that they just harvested, and then BAM the farmer trader appears in the most farmer trader way possible
+
+> if the player for some reason has over six picks in their inventory. The mining trader appears and says "my my my that's quite the quantity of pickaxes you've got there. you wouldn't be interested in a bit of MINING would you?"
+
+> then until a player unlocks the next trader, the game acts kind of like youtube or something and keeps on acting like you've got an unhealthy obsession with whatever trade it was that the trader noticed
+
+> like every time you leave that server or world the minecraft game sets the menu background to mining imagery, every time the player joins the text is "Hide your gold everyone! player is on the server!". There's also mining music that plays only when it's what the game thinks you like. Also the gui inventory selector thing that's over what item your holding turns gold when you're selecting a pickaxe. Also the game treats mining as a win condition in some way as well. Basically the game just overhypes mining
+
+> there can be a news page in the game that reports what different players are doing. "PLAYERS FARMING RAMPAGE KNOWS NO END: If pumpkins weren't enough, player has now added watermelons to their ever expanding farming variety! 'I just love farming' player remarks, covered with dirt and hay.

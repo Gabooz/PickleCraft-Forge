@@ -8,6 +8,8 @@
     "OreVeinRuleMixin",
     "RecipeMapMixin",
     "InventoryMenuMixin",
+    "PlayerInstrumentsMixin",
+    "CreativeInstrumentSyncMixin",
     "BareHandMiningMixin",
     "OverworldMaterialRulesMixin",
     "MaterialSystemMixin",
@@ -18,6 +20,8 @@
   ],
   "client": [
     "NightLightMixin",
+    "CreativeInstrumentSlotsMixin",
+    "InstrumentHudMixin",
     "WorldCreationUiStateMixin",
     "ZombieFogMixin",
     "SeasonColorsMixin"

@@ -29,10 +29,18 @@ public final class PickleCraft {
         var modBus = context.getModBusGroup();
         OverworldFeatures.SERIALIZERS.register(modBus);
         GroundContent.register(modBus);
+        net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS.addListener(event -> {
+            var original = io.github.gabooz.picklecraft.instrument.Instruments.of(event.getOriginal());
+            var replacement = io.github.gabooz.picklecraft.instrument.Instruments.of(event.getEntity());
+            for (int i = 0; i < original.getContainerSize(); i++) {
+                replacement.setItem(i, original.getItem(i).copy());
+            }
+        });
         io.github.gabooz.picklecraft.ground.Sailboat.register(modBus);
         io.github.gabooz.picklecraft.ground.SteamTrain.register(modBus);
         io.github.gabooz.picklecraft.farming.FarmingContent.register(modBus);
         io.github.gabooz.picklecraft.seasons.Seasons.register();
+        io.github.gabooz.picklecraft.trade.SeasonalTraders.register();
         io.github.gabooz.picklecraft.cattle.CattleContent.register(modBus);
         io.github.gabooz.picklecraft.map.ZoneMapNetwork.register();
         io.github.gabooz.picklecraft.zombies.ZombieContent.register(modBus);
@@ -68,6 +76,7 @@ public final class PickleCraft {
             && event.getLevel().dimension().equals(Level.OVERWORLD)
             && event.getEntity() instanceof Mob mob
             && !(mob instanceof io.github.gabooz.picklecraft.cattle.HerdCow)
+            && !io.github.gabooz.picklecraft.trade.SeasonalTraders.isVisiting(mob)
             && !io.github.gabooz.picklecraft.world.BiomeChallenges.allowsMob(event.getLevel(), mob);
     }
 }

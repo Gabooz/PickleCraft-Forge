@@ -10,6 +10,17 @@ public final class InventoryScreens {
 
     public static void register() {
         ScreenEvent.Opening.BUS.addListener(InventoryScreens::replaceInventory);
+        ScreenEvent.RenderInventoryMobEffects.BUS.addListener(event -> {
+            if (event.getScreen() instanceof SurvivalInventoryScreen) {
+                if (event.getAvailableSpace() >= 76) {
+                    event.addHorizontalOffset(44);
+                } else {
+                    event.addHorizontalOffset(-212);
+                    event.setCompact(true);
+                }
+            }
+            return false;
+        });
         if (Boolean.getBoolean("picklecraft.smokeTest")) {
             try {
                 Class.forName("io.github.gabooz.picklecraft.dev.Playtest").getMethod("register").invoke(null);

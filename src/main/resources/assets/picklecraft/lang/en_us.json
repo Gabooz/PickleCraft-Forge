@@ -1,4 +1,8 @@
 {
+  "entity.picklecraft.visiting_trader.general": "General Trader",
+  "entity.picklecraft.visiting_trader.farming": "Farming Trader",
+  "entity.picklecraft.visiting_trader.mining": "Mining Trader",
+  "item.picklecraft.calendar": "Season Calendar",
   "item.picklecraft.loose_stone": "Stone",
   "item.picklecraft.plumaria_blossoms": "Plumaria Blossoms",
   "block.picklecraft.plumaria": "Plumaria",

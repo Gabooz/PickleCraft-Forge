@@ -149,6 +149,9 @@ public final class GroundContent {
     public static final RegistryObject<BlockEntityType<OpenBarrel>> BARREL_ENTITY = ENTITIES.register("open_barrel",
         () -> new BlockEntityType<>(OpenBarrel::new, Set.of(OPEN_BARREL.get())));
 
+    public static final RegistryObject<Item> CALENDAR = ITEMS.register("calendar", () ->
+        new Item(new Item.Properties().setId(ITEMS.key("calendar")).stacksTo(1)));
+
     public static final RegistryObject<Item> ZONE_MAP = ITEMS.register("zone_map", () ->
         new io.github.gabooz.picklecraft.map.ZoneMapItem(new Item.Properties().setId(ITEMS.key("zone_map")).stacksTo(1)));
 
@@ -192,6 +195,8 @@ public final class GroundContent {
                 output.accept(WOODEN_HAMMER.get());
                 output.accept(WORKBENCH_ITEM.get());
                 output.accept(ZONE_MAP.get());
+                output.accept(CALENDAR.get());
+                output.accept(Items.PUMPKIN_SEEDS);
                 output.accept(io.github.gabooz.picklecraft.cattle.CattleContent.COW_EGG.get());
                 output.accept(io.github.gabooz.picklecraft.cattle.CattleContent.BULL_EGG.get());
                 output.accept(OPEN_BARREL_ITEM.get());

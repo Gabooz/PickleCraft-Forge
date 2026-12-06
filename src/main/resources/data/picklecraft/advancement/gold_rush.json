@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:raw_gold" },
+    "title": "Gold Rush",
+    "description": "With a mining reputation, mine 32 iron, gold, or coal ores.",
+    "background": "minecraft:textures/block/deepslate.png",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "strike": { "trigger": "minecraft:impossible" }
+  },
+  "requirements": [["strike"]]
+}

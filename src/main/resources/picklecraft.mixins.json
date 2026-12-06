@@ -16,12 +16,16 @@
     "MaterialRuleContextAccessor",
     "CampfireCookingMixin",
     "TorchItemMixin",
-    "SailboatThrustMixin"
+    "SailboatThrustMixin",
+    "TradeJoinMessageMixin"
   ],
   "client": [
     "NightLightMixin",
     "CreativeInstrumentSlotsMixin",
     "InstrumentHudMixin",
+    "MiningMenuMixin",
+    "MiningMusicMixin",
+    "MiningHotbarMixin",
     "WorldCreationUiStateMixin",
     "ZombieFogMixin",
     "SeasonColorsMixin"

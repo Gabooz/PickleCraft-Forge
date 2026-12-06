@@ -33,6 +33,9 @@ public final class Playtest {
     private boolean awaitingTeleport;
     private int teleportTicks;
     private int artReviewTicks;
+    private int newspaperTicks;
+    private int miningHudTicks;
+    private int miningMenuTicks;
     private double beforeTeleportX;
 
     public static void register() {
@@ -69,11 +72,12 @@ public final class Playtest {
             var tab = io.github.gabooz.picklecraft.ground.GroundContent.TAB.get();
             tab.buildContents(new net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters(
                 game.level.enabledFeatures(), true, game.level.registryAccess()));
-            require(tab.getDisplayItems().size() == 73, "PickleCraft creative tab contains all seventy-three entries");
+            require(tab.getDisplayItems().size() == 74, "PickleCraft creative tab contains all seventy-four entries");
             require(tab.contains(io.github.gabooz.picklecraft.ground.GroundContent.CALENDAR.get().getDefaultInstance()),
                 "Season Calendar appears in the PickleCraft creative tab");
-            require(tab.contains(net.minecraft.world.item.Items.PUMPKIN_SEEDS.getDefaultInstance()),
-                "Pumpkin seeds from the general trader appear in the PickleCraft creative tab");
+            require(tab.contains(net.minecraft.world.item.Items.PUMPKIN_SEEDS.getDefaultInstance())
+                    && tab.contains(net.minecraft.world.item.Items.MELON_SEEDS.getDefaultInstance()),
+                "Pumpkin and melon seeds from the traders appear in the PickleCraft creative tab");
             require(tab.contains(io.github.gabooz.picklecraft.cattle.CattleContent.COW_EGG.get().getDefaultInstance())
                     && tab.contains(io.github.gabooz.picklecraft.cattle.CattleContent.BULL_EGG.get().getDefaultInstance()),
                 "Existing cow and bull spawn eggs remain available");
@@ -214,7 +218,12 @@ public final class Playtest {
                 }
                 com.mojang.logging.LogUtils.getLogger().info("PICKLECRAFT PLAYTEST PASSED");
                 awaitingTeleport = false;
-                if (System.getenv("PICKLECRAFT_TEST_FOCUS") != null) {
+                if ("trade".equals(System.getenv("PICKLECRAFT_TEST_FOCUS"))) {
+                    require(!io.github.gabooz.picklecraft.client.TradeReputationClient.miningInWorld(),
+                        "The server synchronizes that farming replaced mining");
+                    game.player.connection.sendCommand("picklecraft-news");
+                    newspaperTicks = 1;
+                } else if (System.getenv("PICKLECRAFT_TEST_FOCUS") != null) {
                     game.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
                     game.gui.toastManager().clear();
                     game.gui.setScreen(new ItemArtReview());
@@ -226,6 +235,7 @@ public final class Playtest {
                 }
             } else if (++teleportTicks > 400) throw new AssertionError("Map teleport packet did not move the player");
         }
+        verifyTradePresentation(game);
         if (instrumentScreenshotTicks > 0 && --instrumentScreenshotTicks == 0) {
             net.minecraft.client.Screenshot.grab(game.gameDirectory, "instruments.png",
                 game.gameRenderer.mainRenderTarget(), 1, message -> game.execute(game::stop));
@@ -233,6 +243,44 @@ public final class Playtest {
         if (game.gui.screen() instanceof ItemArtReview && ++artReviewTicks == 12) {
             net.minecraft.client.Screenshot.grab(game.gameDirectory, "item-art.png", game.gameRenderer.mainRenderTarget(), 1,
                 message -> game.execute(game::stop));
+        }
+    }
+
+    private void verifyTradePresentation(Minecraft game) {
+        if (newspaperTicks > 0) {
+            if (++newspaperTicks > 120) throw new AssertionError("The newspaper command did not open the book");
+            if (newspaperTicks >= 12
+                    && game.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen) {
+                newspaperTicks = 0;
+                net.minecraft.client.Screenshot.grab(game.gameDirectory, "workshop-news.png",
+                    game.gameRenderer.mainRenderTarget(), 1, message -> game.execute(() -> {
+                        game.gui.setScreen(null);
+                        game.getSingleplayerServer().execute(() -> game.getSingleplayerServer().getPlayerList()
+                            .getPlayers().getFirst().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                                net.minecraft.world.item.Items.IRON_PICKAXE.getDefaultInstance()));
+                        io.github.gabooz.picklecraft.client.TradeReputationClient.receive(
+                            io.github.gabooz.picklecraft.trade.TradeReputation.Specialty.MINING);
+                        miningHudTicks = 16;
+                    }));
+            }
+        }
+        if (miningHudTicks > 0 && --miningHudTicks == 0) {
+            require(game.getSituationalMusic() == io.github.gabooz.picklecraft.client.TradeReputationClient.MINING_MUSIC,
+                "Active mining reputation selects the cave soundtrack");
+            require(game.player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES), "Pickaxe syncs for the HUD review");
+            net.minecraft.client.Screenshot.grab(game.gameDirectory, "mining-hotbar.png",
+                game.gameRenderer.mainRenderTarget(), 1, message -> game.execute(() -> {
+                    game.disconnectWithSavingScreen();
+                    game.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+                    require(io.github.gabooz.picklecraft.client.TradeReputationClient.miningMenu(),
+                        "The mining menu persists after disconnecting");
+                    miningMenuTicks = 12;
+                }));
+        }
+        if (miningMenuTicks > 0 && --miningMenuTicks == 0) {
+            com.mojang.logging.LogUtils.getLogger().info("PICKLECRAFT TRADE PRESENTATION CHECKS PASSED");
+            net.minecraft.client.Screenshot.grab(game.gameDirectory, "mining-menu.png",
+                game.gameRenderer.mainRenderTarget(), 1, message -> game.execute(game::stop));
         }
     }
 
@@ -328,6 +376,20 @@ public final class Playtest {
             player.getInventory().setItem(15, pickaxe.getDefaultInstance());
             tick.invoke(null, player, level);
             require(findTrader(level, area, "Mining Trader") != null, "The seventh pickaxe summons the Mining Trader");
+            var ordinaryJoin = net.minecraft.network.chat.Component.literal("ordinary join");
+            require(io.github.gabooz.picklecraft.trade.TradeReputation.joinMessage(player, ordinaryJoin)
+                .getString().equals("Hide your gold everyone! Steve is on the server!"),
+                "Mining reputation replaces the join announcement");
+            var goldRush = level.getServer().getAdvancements().get(
+                Identifier.fromNamespaceAndPath("picklecraft", "gold_rush"));
+            require(goldRush != null, "Gold Rush advancement loads from its datapack");
+            for (int i = 0; i < 32; i++) {
+                require(!player.getAdvancements().getOrStartProgress(goldRush).isDone(), "Gold Rush waits for 32 ores");
+                net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.post(
+                    new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, position,
+                        Blocks.GOLD_ORE.defaultBlockState(), player, net.minecraftforge.common.util.Result.DEFAULT));
+            }
+            require(player.getAdvancements().getOrStartProgress(goldRush).isDone(), "Gold Rush is awarded at 32 ores");
             for (int i = 9; i <= 15; i++) player.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
 
             player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(pumpkin, 64));
@@ -341,6 +403,11 @@ public final class Playtest {
             tick.invoke(null, player, level);
             var farmer = findTrader(level, area, "Farming Trader");
             require(farmer != null, "A fresh harvest and full stack summon the Farming Trader");
+            require(io.github.gabooz.picklecraft.trade.TradeReputation.joinMessage(player, ordinaryJoin)
+                .getString().startsWith("Hide your spare fields!"), "The next specialty replaces the mining reputation");
+            net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, position,
+                    Blocks.MELON.defaultBlockState(), player, net.minecraftforge.common.util.Result.DEFAULT));
             player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 16));
             require(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific.BUS.post(
                 new net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(

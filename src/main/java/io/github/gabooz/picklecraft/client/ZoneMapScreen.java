@@ -60,7 +60,7 @@ public final class ZoneMapScreen extends Screen {
                 button -> io.github.gabooz.picklecraft.map.ZoneMapNetwork.requestSeason(index))
                 .bounds(12 + i * buttonWidth, height - 61, buttonWidth - 2, 17)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    "Wheat takes 15 days. Plant in spring; harvest in summer. It dies from Autumn 6 through winter. Equip a Season Calendar in an instrument slot. Right-click a Farming Trader with 16 wheat for a calendar. Traders visit nearby once per season. T marks a nearby visitor. Use /picklecraft-trader to choose an unlocked visitor. Harvest and hold 64 pumpkins to attract the Farming Trader. Carry seven pickaxes to attract the Mining Trader."))).build());
+                    "Wheat takes 15 days. Plant in spring; harvest in summer. It dies from Autumn 6 through winter. Equip a Season Calendar in an instrument slot. Right-click a Farming Trader with 16 wheat for a calendar. Traders visit nearby once per season. T marks a nearby visitor. Use /picklecraft-trader to choose an unlocked visitor. Harvest and hold 64 pumpkins to attract the Farming Trader. Carry seven pickaxes to attract the Mining Trader and unlock the 32-ore Gold Rush. Trade a pumpkin to a Farming Trader for melon seeds. Read player stories with /picklecraft-news."))).build());
         }
     }
 

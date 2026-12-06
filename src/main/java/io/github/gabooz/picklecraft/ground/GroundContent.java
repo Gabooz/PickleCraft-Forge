@@ -197,6 +197,7 @@ public final class GroundContent {
                 output.accept(ZONE_MAP.get());
                 output.accept(CALENDAR.get());
                 output.accept(Items.PUMPKIN_SEEDS);
+                output.accept(Items.MELON_SEEDS);
                 output.accept(io.github.gabooz.picklecraft.cattle.CattleContent.COW_EGG.get());
                 output.accept(io.github.gabooz.picklecraft.cattle.CattleContent.BULL_EGG.get());
                 output.accept(OPEN_BARREL_ITEM.get());

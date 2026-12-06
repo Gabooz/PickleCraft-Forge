@@ -54,6 +54,7 @@ public final class SeasonalTraders {
     private SeasonalTraders() {}
 
     public static void register() {
+        TradeReputation.register();
         TickEvent.LevelTickEvent.Post.BUS.addListener(event -> {
             if (event.level() instanceof ServerLevel level && level == level.getServer().overworld()
                     && level.getGameTime() % 20 == 0) {
@@ -61,11 +62,14 @@ public final class SeasonalTraders {
             }
         });
         BlockEvent.BreakEvent.BUS.addListener(net.minecraftforge.eventbus.api.listener.Priority.LOWEST, event -> {
-            if (event.getPlayer() instanceof ServerPlayer player && !player.isCreative()
-                    && event.getState().is(Blocks.PUMPKIN)) {
-                var state = state(player);
-                state.putInt("farm_points", Math.min(FARM_POINTS, state.getIntOr("farm_points", 0) + 1));
-                state.putLong("harvest_time", player.level().getGameTime());
+            if (event.getPlayer() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
+                if (event.getState().is(Blocks.PUMPKIN)) {
+                    var state = state(player);
+                    state.putInt("farm_points", Math.min(FARM_POINTS, state.getIntOr("farm_points", 0) + 1));
+                    state.putLong("harvest_time", player.level().getGameTime());
+                }
+                TradeReputation.dug(player, event.getState());
+                TradeReputation.harvestFollowup(player, event.getState());
             }
             return false;
         });
@@ -88,6 +92,10 @@ public final class SeasonalTraders {
                 root.then(Commands.literal(trade.key()).executes(context -> choose(context.getSource().getPlayerOrException(), trade)));
             }
             event.getDispatcher().register(root);
+            event.getDispatcher().register(Commands.literal("picklecraft-news").executes(context -> {
+                TradeBulletinNetwork.sendNews(context.getSource().getPlayerOrException());
+                return 1;
+            }));
         });
     }
 
@@ -95,7 +103,7 @@ public final class SeasonalTraders {
         return mob instanceof WanderingTrader && !mob.getPersistentData().getStringOr(VISIT_OWNER, "").isEmpty();
     }
 
-    private static CompoundTag state(ServerPlayer player) {
+    static CompoundTag state(ServerPlayer player) {
         var data = player.getPersistentData();
         return data.getCompound(PLAYER_DATA).orElseGet(() -> {
             var fresh = new CompoundTag();
@@ -153,6 +161,8 @@ public final class SeasonalTraders {
         player.sendSystemMessage(Component.literal("The " + trade.title + " has arrived").withStyle(ChatFormatting.GREEN));
         if (unlock) {
             state(player).putBoolean("unlocked_" + trade.key(), true);
+            TradeReputation.discovered(player,
+                trade == Trade.MINING ? TradeReputation.Specialty.MINING : TradeReputation.Specialty.FARMING);
             if (trade == Trade.FARMING) {
                 player.sendSystemMessage(Component.literal("Sixty-four pumpkins! Now that's what I call a sensible amount of squash."));
             } else {
@@ -220,7 +230,10 @@ public final class SeasonalTraders {
                 if (held.is(Items.WHEAT) && held.getCount() >= CALENDAR_PRICE) {
                     held.consume(CALENDAR_PRICE, player);
                     give(player, new ItemStack(GroundContent.CALENDAR.get()));
-                } else player.sendSystemMessage(Component.literal("Hold 16 wheat and I'll trade you a Season Calendar."));
+                } else if (held.is(Items.PUMPKIN)) {
+                    held.consume(1, player);
+                    give(player, new ItemStack(Items.MELON_SEEDS, 4));
+                } else player.sendSystemMessage(Component.literal("I'll trade 16 wheat for a Season Calendar, or a pumpkin for four melon seeds."));
             }
             case GENERAL -> {
                 if (held.is(Items.WHEAT) && !held.isEmpty()) {
